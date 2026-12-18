@@ -618,7 +618,10 @@
       const brokenDate = brokenForecast ? impossibleDateLabel(current.slot, index) : null;
       return forecastCard(reading, index, brokenForecast, brokenDate);
     }));
-    if (outlookIsBroken) startForecastNoise(grid);
+    if (outlookIsBroken) {
+      startForecastNoise(grid);
+      if (!previewKey) window.cityVisit?.encountered();
+    }
     if (refreshInterference) refreshInterference();
 
     return currentSlot.key;
@@ -682,6 +685,7 @@
     const previewGlitch = new URLSearchParams(window.location.search).get("preview") === "glitch";
     renderPreviewNotice(previewGlitch ? "文字化け" : CONDITIONS[previewKey]?.name);
     try { setTrend(JSON.parse(localStorage.getItem(TREND_STORAGE_KEY)), Date.now()); } catch (_) {}
+    const chance = window.cityVisit?.glitchChance() ?? 1 / 64;
     let renderedSlot = render(Date.now(), previewKey);
     let trendRefreshAt = Date.now() + 60 * 60 * 1000;
     let trendBusy = false;
@@ -742,16 +746,21 @@
     function recognized() {
       return !previewKey && !previewGlitch && window.cityRecognition?.consume();
     }
-    if (previewGlitch || recognized()) {
+    function triggerLoss() {
+      if (refreshInterference) return;
+      if (!previewGlitch) window.cityVisit?.encountered();
       startSignalLoss();
-    } else if (!previewKey && Math.random() < 1 / 64) {
-      window.setTimeout(startSignalLoss, 3000 + Math.random() * 7000);
+    }
+    if (previewGlitch || recognized() || window.cityVisit?.nightArrival) {
+      triggerLoss();
+    } else if (!previewKey && Math.random() < chance) {
+      window.setTimeout(triggerLoss, 3000 + Math.random() * 7000);
     } else {
       startAmbientNoise();
       window.addEventListener("pagehide", stopAmbientNoise, { once: true });
     }
     window.addEventListener("pageshow", event => {
-      if (event.persisted && recognized() && !refreshInterference) startSignalLoss();
+      if (event.persisted && recognized()) triggerLoss();
     });
     window.setInterval(tick, 1000);
   }

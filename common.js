@@ -14,3 +14,9 @@ document.addEventListener("click", function(e) {
   const isOpen = navLinks.classList.toggle("open");
   toggle.setAttribute("aria-expanded", String(isOpen));
 });
+
+if (!window.cityVisit) {
+  const visitScript = document.createElement("script");
+  visitScript.src = "/scripts/city-visit.js?v=1";
+  document.head.append(visitScript);
+}

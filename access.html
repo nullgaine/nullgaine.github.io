@@ -267,6 +267,7 @@
           !/^https?:$/.test(link.protocol) || link.href.split("#")[0] === location.href.split("#")[0]) return;
       if (pinCount() !== 4) return;
       event.preventDefault();
+      window.cityVisit?.encountered();
       saveCount(5); // 呼び出し済み
       destination = link;
       notice.textContent = "どこ行くんですか？\n診察のお時間ですよ";

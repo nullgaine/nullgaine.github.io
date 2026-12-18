@@ -20,6 +20,7 @@ window.cityRecognition = (() => {
   return {
     fail() {
       const count = Math.min(4, read().count + 1);
+      if (count >= 3) window.cityVisit?.encountered();
       save({ count, pending: count >= 3, until: Date.now() + 86400000 });
       return count;
     },
