@@ -624,11 +624,11 @@
     return currentSlot.key;
   }
 
-  function renderPreviewNotice(previewKey) {
+  function renderPreviewNotice(label) {
     const notice = document.getElementById("preview-notice");
-    notice.hidden = !previewKey;
-    document.body.classList.toggle("is-preview", Boolean(previewKey));
-    if (previewKey) document.getElementById("preview-condition").textContent = CONDITIONS[previewKey].name;
+    notice.hidden = !label;
+    document.body.classList.toggle("is-preview", Boolean(label));
+    if (label) document.getElementById("preview-condition").textContent = label;
   }
 
   let refreshInterference;
@@ -679,7 +679,8 @@
 
   function start() {
     const previewKey = previewKeyFromSearch(window.location.search);
-    renderPreviewNotice(previewKey);
+    const previewGlitch = new URLSearchParams(window.location.search).get("preview") === "glitch";
+    renderPreviewNotice(previewGlitch ? "文字化け" : CONDITIONS[previewKey]?.name);
     try { setTrend(JSON.parse(localStorage.getItem(TREND_STORAGE_KEY)), Date.now()); } catch (_) {}
     let renderedSlot = render(Date.now(), previewKey);
     let trendRefreshAt = Date.now() + 60 * 60 * 1000;
@@ -738,7 +739,9 @@
     }
 
     tick();
-    if (!previewKey && Math.random() < 1 / 64) {
+    if (previewGlitch) {
+      startSignalLoss();
+    } else if (!previewKey && Math.random() < 1 / 64) {
       window.setTimeout(startSignalLoss, 3000 + Math.random() * 7000);
     } else {
       startAmbientNoise();
