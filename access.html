@@ -95,11 +95,39 @@
         flex-basis: auto;
       }
     }
+    #appointment {
+      position:fixed;
+      z-index:1000;
+      inset:50% auto auto 50%;
+      transform:translate(-50%,-50%);
+      width:max-content;
+      max-width:96vw;
+      padding:.8em 1em;
+      background:#fff6f8;
+      border:1px solid #cd869c;
+      box-shadow:0 5px 26px #68233a26;
+      color:#821739;
+      font:700 clamp(18px,4.8vw,32px)/1.6 var(--display);
+      letter-spacing:.07em;
+      pointer-events:none;
+    }
+    #appointment:empty { display:none }
+    [data-static-glyph] { position:relative; color:transparent; text-shadow:none }
+    [data-static-glyph]::after {
+      content:attr(data-static-glyph) / "";
+      position:absolute;
+      inset:0;
+      color:#492531;
+      text-shadow:1px 0 #fe326c,-1px 0 #46c8ce;
+      font-family:serif;
+      pointer-events:none;
+    }
   </style>
 </head>
 <body>
   <div id="header"></div>
 
+  <div id="appointment" role="status"></div>
   <main id="main">
     <h1>アクセス</h1>
 
@@ -157,10 +185,95 @@
     // 共通のヘッダー／フッター読み込み
     async function loadPart(id, file){
       const res = await fetch(file);
-      document.getElementById(id).innerHTML = await res.text();
+      const part = document.getElementById(id);
+      part.innerHTML = await res.text();
+      if (notice.textContent) { fracture(part); updateMotion(); placeNotice(); }
     }
     loadPart("header", "partials/header.html?v=96ef6d25");
     loadPart("footer", "partials/footer.html");
+
+    // ひとつのタブにつき、地図を開こうとした4回目だけ呼び止める。
+    const mapLink = document.querySelector('.access-text a[href="map"]');
+    const counterKey = "city.map.attempts.v1";
+    const notice = document.getElementById("appointment");
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    let calls = 0;
+    let timer;
+    const glyphs = [];
+
+    function fracture(root) {
+      // 元の文字を残し、読み上げとリンクの位置を維持する。
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      const nodes = [];
+      while (walker.nextNode()) {
+        const node = walker.currentNode;
+        if (node.data.trim() && !node.parentElement.closest("button, [data-static-glyph]")) nodes.push(node);
+      }
+      for (const node of nodes) {
+        const fragment = document.createDocumentFragment();
+        for (const char of node.data) {
+          if (/\s/.test(char)) { fragment.append(char); continue; }
+          const span = document.createElement("span");
+          span.textContent = char;
+          span.dataset.staticGlyph = char;
+          glyphs.push(span);
+          fragment.append(span);
+        }
+        node.replaceWith(fragment);
+      }
+    }
+
+    function scramble() {
+      if (document.hidden) return;
+      for (const span of glyphs) {
+        const char = span.textContent;
+        const pool = /[!-~]/.test(char) ? "01#%?=/" : "縺隕繧譁螢霧視診察零欠測■□";
+        span.dataset.staticGlyph = Math.random() < .16 ? char : pool[Math.floor(Math.random()*pool.length)];
+      }
+    }
+
+    function placeNotice() {
+      const rect = mapLink.getBoundingClientRect();
+      const half = notice.offsetHeight / 2 + 16;
+      const center = innerHeight / 2;
+      // 再度押せるように地図リンクを避ける。
+      notice.style.top = (rect.top < center + half && rect.bottom > center - half
+        ? Math.max(half, rect.top - half) : center) + "px";
+    }
+
+    function updateMotion() {
+      clearInterval(timer);
+      scramble();
+      if (!reduced.matches && !document.hidden) timer = setInterval(scramble, 135);
+    }
+
+    mapLink.addEventListener("click", event => {
+      try { calls = Math.max(calls, Number(sessionStorage.getItem(counterKey)) || 0); } catch {}
+      if (calls >= 4) return;
+      calls++;
+      try { sessionStorage.setItem(counterKey, String(calls)); } catch {}
+      if (calls !== 4) return;
+      event.preventDefault();
+      notice.textContent = "診察のお時間ですよ";
+      document.querySelectorAll("#header, #main, #footer").forEach(fracture);
+      placeNotice();
+      updateMotion();
+      window.addEventListener("resize", placeNotice);
+      window.addEventListener("scroll", placeNotice, { passive:true });
+      reduced.addEventListener("change", updateMotion);
+      document.addEventListener("visibilitychange", updateMotion);
+    });
+    window.addEventListener("pageshow", event => {
+      if (!event.persisted || !notice.textContent) return;
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", updateMotion);
+      reduced.removeEventListener("change", updateMotion);
+      window.removeEventListener("resize", placeNotice);
+      window.removeEventListener("scroll", placeNotice);
+      notice.textContent = "";
+      glyphs.forEach(span => span.replaceWith(span.textContent));
+      glyphs.length = 0;
+    });
 
     // ノイズ制御
     document.addEventListener("DOMContentLoaded", () => {
