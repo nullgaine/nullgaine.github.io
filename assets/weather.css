@@ -975,3 +975,34 @@ body[data-weather="blank"] .condition-name {
   }
 
 }
+
+/* Preserve the original text's dimensions and accessible name. */
+.weather-page [data-interference] {
+  position: relative;
+  -webkit-text-fill-color: transparent;
+  text-shadow: none;
+}
+
+.weather-page [data-interference]::after {
+  content: attr(data-interference);
+  content: attr(data-interference) / "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  -webkit-text-fill-color: currentColor;
+  text-shadow: calc(2px * var(--signal-loss)) 0 #e4174aa6,
+               calc(-2px * var(--signal-loss)) 0 #00bed1a6;
+  overflow-wrap: anywhere;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-interference]::after {
+    animation: signal-slip 1.7s steps(1) infinite;
+  }
+
+  @keyframes signal-slip {
+    0%, 87%, 96% { transform: none; }
+    89% { transform: translate(2px, -1px); font-family: "Yu Mincho", serif; }
+    93% { transform: translate(-2px, 1px); }
+  }
+}

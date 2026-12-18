@@ -619,6 +619,7 @@
       return forecastCard(reading, index, brokenForecast, brokenDate);
     }));
     if (outlookIsBroken) startForecastNoise(grid);
+    if (refreshInterference) refreshInterference();
 
     return currentSlot.key;
   }
@@ -628,6 +629,52 @@
     notice.hidden = !previewKey;
     document.body.classList.toggle("is-preview", Boolean(previewKey));
     if (previewKey) document.getElementById("preview-condition").textContent = CONDITIONS[previewKey].name;
+  }
+
+  let refreshInterference;
+
+  // Roll once per visit. Keep the forecast and its live regions intact underneath.
+  function startSignalLoss() {
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const selector = [
+      ".city-service strong", "#city-clock", "#current-date", "#current-period",
+      "#condition-code", "#condition-name", "#condition-summary", "#current-temperature",
+      ".current-details dt", ".current-details dd", ".section-heading h2",
+      ".forecast-card time", ".forecast-code", ".forecast-card h3", ".forecast-card dd"
+    ].join(", ");
+    const started = performance.now();
+
+    function paint() {
+      if (document.hidden) return;
+      const strength = reduced.matches ? 0.5 : Math.min(1, (performance.now() - started) / 2000);
+      document.body.style.setProperty("--signal-loss", strength);
+      document.querySelectorAll(selector).forEach((element) => {
+        const original = element.textContent;
+        if (!original.trim() || original.includes("江縫栄市")) {
+          element.removeAttribute("data-interference");
+          return;
+        }
+        if (reduced.matches && element.hasAttribute("data-interference")) return;
+        const distorted = Array.from(original, (glyph) => {
+          if (/\s/.test(glyph) || Math.random() > 0.62 * strength) return glyph;
+          const pool = /[!-~]/.test(glyph) ? "#?%+01/=" : "縺霧隕譁繧欠測異滅壊零■□";
+          return pool[Math.floor(Math.random() * pool.length)];
+        }).join("");
+        element.dataset.interference = distorted;
+      });
+    }
+
+    function updateMotion() {
+      window.clearInterval(timer);
+      paint();
+      if (!reduced.matches) timer = window.setInterval(paint, 125);
+    }
+
+    let timer;
+    refreshInterference = paint;
+    updateMotion();
+    reduced.addEventListener("change", updateMotion);
+    document.addEventListener("visibilitychange", paint);
   }
 
   function start() {
@@ -691,8 +738,12 @@
     }
 
     tick();
-    startAmbientNoise();
-    window.addEventListener("pagehide", stopAmbientNoise, { once: true });
+    if (!previewKey && Math.random() < 1 / 64) {
+      window.setTimeout(startSignalLoss, 3000 + Math.random() * 7000);
+    } else {
+      startAmbientNoise();
+      window.addEventListener("pagehide", stopAmbientNoise, { once: true });
+    }
     window.setInterval(tick, 1000);
   }
 
