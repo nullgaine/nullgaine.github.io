@@ -96,6 +96,8 @@
       }
     }
     #appointment {
+      white-space:pre-line;
+      text-align:center;
       position:fixed;
       z-index:1000;
       inset:50% auto auto 50%;
@@ -267,7 +269,7 @@
       event.preventDefault();
       saveCount(5); // 呼び出し済み
       destination = link;
-      notice.textContent = "診察のお時間ですよ";
+      notice.textContent = "どこ行くんですか？\n診察のお時間ですよ";
       document.querySelectorAll("#header, #main, #footer").forEach(fracture);
       placeNotice();
       updateMotion();
