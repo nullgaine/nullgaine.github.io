@@ -192,9 +192,9 @@
     loadPart("header", "partials/header.html?v=96ef6d25");
     loadPart("footer", "partials/footer.html");
 
-    // ひとつのタブにつき、地図を開こうとした4回目だけ呼び止める。
-    const mapLink = document.querySelector('.access-text a[href="map"]');
-    const counterKey = "city.map.attempts.v1";
+    // 病院ピンを4回以上押した後、同じタブでの次のリンク移動を一度だけ止める。
+    const counterKey = "city.hospitalPin.v1";
+    let destination;
     const notice = document.getElementById("appointment");
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
     let calls = 0;
@@ -233,10 +233,10 @@
     }
 
     function placeNotice() {
-      const rect = mapLink.getBoundingClientRect();
+      const rect = destination.getBoundingClientRect();
       const half = notice.offsetHeight / 2 + 16;
       const center = innerHeight / 2;
-      // 再度押せるように地図リンクを避ける。
+      // 再度押せるように押したリンクを避ける。
       notice.style.top = (rect.top < center + half && rect.bottom > center - half
         ? Math.max(half, rect.top - half) : center) + "px";
     }
@@ -247,13 +247,26 @@
       if (!reduced.matches && !document.hidden) timer = setInterval(scramble, 135);
     }
 
-    mapLink.addEventListener("click", event => {
+    function pinCount() {
       try { calls = Math.max(calls, Number(sessionStorage.getItem(counterKey)) || 0); } catch {}
-      if (calls >= 4) return;
-      calls++;
-      try { sessionStorage.setItem(counterKey, String(calls)); } catch {}
-      if (calls !== 4) return;
+      return calls;
+    }
+
+    function saveCount(value) {
+      calls = value;
+      try { sessionStorage.setItem(counterKey, String(value)); } catch {}
+    }
+
+    document.addEventListener("click", event => {
+      if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey ||
+          event.shiftKey || event.altKey) return;
+      const link = event.target.closest("a[href]");
+      if (!link || link.hasAttribute("download") || (link.target && link.target !== "_self") ||
+          !/^https?:$/.test(link.protocol) || link.href.split("#")[0] === location.href.split("#")[0]) return;
+      if (pinCount() !== 4) return;
       event.preventDefault();
+      saveCount(5); // 呼び出し済み
+      destination = link;
       notice.textContent = "診察のお時間ですよ";
       document.querySelectorAll("#header, #main, #footer").forEach(fracture);
       placeNotice();
@@ -293,6 +306,7 @@
       pin.addEventListener("click", (e) => {
         e.preventDefault();
         card.classList.toggle("noised");
+        if (pinCount() < 4) saveCount(calls + 1);
       });
     });
   </script>
