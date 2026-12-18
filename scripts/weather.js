@@ -739,7 +739,10 @@
     }
 
     tick();
-    if (previewGlitch) {
+    function recognized() {
+      return !previewKey && !previewGlitch && window.cityRecognition?.consume();
+    }
+    if (previewGlitch || recognized()) {
       startSignalLoss();
     } else if (!previewKey && Math.random() < 1 / 64) {
       window.setTimeout(startSignalLoss, 3000 + Math.random() * 7000);
@@ -747,6 +750,9 @@
       startAmbientNoise();
       window.addEventListener("pagehide", stopAmbientNoise, { once: true });
     }
+    window.addEventListener("pageshow", event => {
+      if (event.persisted && recognized() && !refreshInterference) startSignalLoss();
+    });
     window.setInterval(tick, 1000);
   }
 

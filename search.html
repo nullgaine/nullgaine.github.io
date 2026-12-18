@@ -15,6 +15,32 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>サイト内検索 | 江縫栄市立総合病院</title>
   <link rel="stylesheet" href="assets/style.css?v=readable-20260829">
+  <style>
+    #access {
+      width:min(420px,92vw); padding:22px; border:1px solid #ad7787;
+      background:#fff6f8; color:#492733; box-shadow:0 10px 42px #50223424;
+    }
+    #access::backdrop { background:rgba(77,30,46,.14) }
+    #access .access-head { display:flex; align-items:center; justify-content:space-between;
+      font: bold 14px var(--mono); letter-spacing:.1em; border-bottom:1px solid #dfb3bf; margin-bottom:16px }
+    #access button { cursor:pointer; min-height:44px }
+    #access-close { background:none; border:none; font-size:22px; color:inherit; width:44px }
+    #access label { font:14px var(--mono) }
+    #access input { display:block; width:100%; font-size:16px; padding:10px;
+      background:white; border:1px solid #ad7787; margin:6px 0 14px }
+    #access [hidden] { display:none }
+    #access .btn { width:100%; background:#92294c; color:white }
+    #access-status { margin:0; font-size:15px }
+    #access-status:not(:empty) { margin-bottom:16px }
+    #recognition { display:block; color:#931139; font-size:clamp(16px,4.5vw,20px); margin-top:10px }
+    #access-status span { display:block }
+    [data-fracture] { position:relative; color:transparent!important }
+    [data-fracture]::after {
+      content:attr(data-fracture) / ""; position:absolute; inset:0; pointer-events:none;
+      color:#47212e; font-family:serif; text-shadow:1px 0 #fe326c,-1px 0 #46c8ce;
+      overflow:hidden; overflow-wrap:anywhere;
+    }
+  </style>
 </head>
 <body>
   <div id="header"></div>
@@ -33,6 +59,19 @@
   </main>
 
   <div id="footer"></div>
+  <dialog id="access" aria-labelledby="access-title">
+    <div class="access-head"><span id="access-title">ACCESS RESTRICTED</span>
+      <button id="access-close" aria-label="閉じる" type="button">×</button>
+    </div>
+    <div role="status" id="access-status"></div>
+    <form id="access-form" autocomplete="off">
+      <label for="access-key">PASSWORD</label>
+      <input type="password" id="access-key" autocomplete="off" autofocus required>
+      <button class="btn" type="submit">認証</button>
+    </form>
+    <button class="btn" id="access-retry" type="button" hidden>再入力</button>
+  </dialog>
+  <script src="scripts/recognition.js?v=1"></script>
   <script src="common.js"></script>
   <script>
   async function loadPart(id, file) {
@@ -133,9 +172,73 @@
     return `https://gainenull.org/${value.replace(/^\/+/, "")}`;
   }
 
+  const gate = document.getElementById("access");
+  const form = document.getElementById("access-form");
+  const field = document.getElementById("access-key");
+  const retry = document.getElementById("access-retry");
+  const statusBox = document.getElementById("access-status");
+  let fractureTimer;
+  function resetGate() {
+    clearInterval(fractureTimer);
+    document.querySelectorAll("[data-fracture]").forEach(el => el.removeAttribute("data-fracture"));
+    statusBox.replaceChildren();
+    field.value = "";
+    retry.hidden = true;
+    form.hidden = false;
+  }
   function triggerHiddenAccess() {
-    const pass = prompt("ACCESS RESTRICTED\nPASSWORD:");
-    if (!pass) return;
+    resetGate();
+    gate.showModal();
+    field.focus();
+  }
+  gate.addEventListener("close", resetGate);
+  document.getElementById("access-close").onclick = () => gate.close();
+  retry.onclick = () => { resetGate(); field.focus(); };
+
+  function showFailure(count) {
+    resetGate();
+    const error = document.createElement("span");
+    error.textContent = count === 1 ? "パスワードが違います。" : "パスワードの認証に失敗しました。";
+    statusBox.append(error);
+    if (count >= 3) {
+      const line = document.createElement("strong");
+      line.id = "recognition";
+      line.textContent = "あなたの認識には成功しました。";
+      statusBox.append(line);
+    }
+    form.hidden = count >= 4;
+    retry.hidden = !form.hidden;
+    (form.hidden ? retry : field).focus();
+    if (count < 2) return;
+    const targets = [error];
+    if (count >= 3) targets.push(...document.querySelectorAll(
+      "#access-title, #header a, main h1, #site-search-guide, #results a, #results p, #footer .inner"
+    ));
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    const start = performance.now();
+    const glyphs = "縺隕繧譁螢霧視認識零欠測■□";
+    function paint() {
+      if (document.hidden) return;
+      const strength = count === 2 ? .25 : reduced.matches ? .65 :
+        Math.min(.88, .25 + (performance.now() - start) / 1100);
+      for (const el of targets) {
+        el.dataset.fracture = Array.from(el.textContent, (c,i) => {
+          if (/\s/.test(c) || (i !== 3 && Math.random() > strength)) return c;
+          const pool = /[!-~]/.test(c) ? "01#%?=/" : glyphs;
+          return pool[Math.floor(Math.random() * pool.length)];
+        }).join("");
+      }
+      if (reduced.matches) clearInterval(fractureTimer);
+    }
+    paint();
+    if (!reduced.matches) fractureTimer = setInterval(paint, 135);
+  }
+
+  form.addEventListener("submit", event => {
+    event.preventDefault();
+    const pass = field.value.trim();
+    field.value = "";
+    if (!pass) { field.focus(); return; }
 
     const PROJECT_C_VIDEO_ID = "Unv6s1LU9rg";
 
@@ -166,11 +269,13 @@
     }
 
     if (isValidAccessKey(pass)) {
+      window.cityRecognition?.success();
+      gate.close();
       window.location.href = "https://gainenull.org/t-iui";
     } else {
-      alert("読込み失敗、再度お試し下さい");
+      showFailure(window.cityRecognition?.fail() || 1);
     }
-  }
+  });
 
   async function doSearch() {
     const raw = document.getElementById("q").value.trim();
