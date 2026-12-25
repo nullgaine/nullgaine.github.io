@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>NA-020 ／ 繧医ａ縺ｾ縺吶ｈ縺ｭ</title>
+<style>
+body{margin:0;background:#191719;color:#ffa8c4;font:16px/2 monospace;display:grid;place-items:center;min-height:100svh}
+main{width:min(88vw,42rem);border:1px solid #925367;padding:4vw;box-sizing:border-box;overflow-wrap:anywhere;background:repeating-linear-gradient(#ffffff05 0 1px,transparent 1px 4px)}
+header{display:flex;justify-content:space-between;border-bottom:1px dashed}
+p{color:#ddd1d6;letter-spacing:.14em} a{color:inherit;font-size:24px;padding:8px}
+footer{color:#baa9ae;text-align:center;font-size:12px;padding:1rem}
+</style>
+<script defer src="/scripts/city-visit.js?v=2"></script>
+<main hidden>
+<header><b>NA / 1000 &nbsp; ■ 020</b><a href="/main" aria-label="病院に戻る">×</a></header>
+<p>縺ゅ↑縺溘・險倬鹸縺ｯ<br>譁・ｭ怜喧縺代＠縺ｦ縺・∪縺帙ｓ。</p>
+<div>01　縺薙ｓ縺ｫ縺｡縺ｯ<br>05　縺ｾ縺溘〒縺吶°？<br>10　諷｣繧後※縺阪∪縺励◆縺具ｼ<br>20　繧ゅ≧隱ｭ繧√∪縺吶ｈ縺ｭ？</div>
+<p>███ ░░ 1000 █████████<br>縺翫°縺医ｊ縺ｪ縺輔＞。</p>
+</main>
+<footer>© 2011 CU1000 N/A City General Hospital, All rights reserved.　本サイトは一部フィクション……です。</footer>
+<script>
+let unlocked = false;
+try { unlocked = Number(localStorage.getItem("city.visit.glitches")) >= 20; } catch {}
+if (unlocked) document.querySelector("main").hidden = false;
+else location.replace("/main");
+</script>
+</html>

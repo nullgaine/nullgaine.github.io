@@ -17,6 +17,6 @@ document.addEventListener("click", function(e) {
 
 if (!window.cityVisit) {
   const visitScript = document.createElement("script");
-  visitScript.src = "/scripts/city-visit.js?v=1";
+  visitScript.src = "/scripts/city-visit.js?v=2";
   document.head.append(visitScript);
 }
