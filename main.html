@@ -39,6 +39,7 @@
     document.getElementById('site-search-form').addEventListener('submit', event => {
       event.preventDefault();
       const v = document.getElementById('q').value;
+      if (window.askInstitute?.(v)) return;
       location.href = 'search?q=' + encodeURIComponent(v);
     });
   </script>
@@ -57,6 +58,7 @@
   <div class="card"><strong><a href="https://gainenull.org/yesican">お仕事</a></strong><p class="note">依頼受付中のモノまとめ…</p></div>
 </div>
 <div id="footer"></div>
+    <script src="scripts/institute.js"></script>
     <script src="common.js?v=20261226"></script>
   <script>
   async function loadPart(id, file){
